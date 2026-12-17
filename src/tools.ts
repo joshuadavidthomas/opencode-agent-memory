@@ -319,7 +319,7 @@ export function JournalWrite(
     input: {
       type: "object",
       properties: {
-        title: { type: "string" },
+        title: { type: "string", minLength: 1 },
         body: { type: "string" },
         tags: { type: "string" },
       },
@@ -328,6 +328,10 @@ export function JournalWrite(
     },
     async execute(input, toolCtx) {
       const args = input as { title: string; body: string; tags?: string };
+      const title = args.title.trim();
+      if (!title) {
+        throw new Error("journal_write requires a non-empty title.");
+      }
       const model = ctx.getModel(String(toolCtx.sessionID));
       const tags = args.tags
         ? args.tags
@@ -337,7 +341,7 @@ export function JournalWrite(
         : undefined;
 
       const entry = await store.write({
-        title: args.title,
+        title,
         body: args.body,
         project: ctx.directory,
         model: model?.model ?? "",
