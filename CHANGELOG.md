@@ -18,6 +18,10 @@ and this project attempts to adhere to [Semantic Versioning](https://semver.org/
 
 ## [Unreleased]
 
+### Fixed
+
+- A malformed or wrong-dimension `.embedding` sidecar no longer makes every semantic `journal_search` throw; that entry falls back to text matching
+
 ## [0.3.1]
 
 ### Fixed

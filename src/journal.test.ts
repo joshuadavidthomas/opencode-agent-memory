@@ -15,6 +15,9 @@ mock.module("./embeddings", () => ({
     return Array.from({ length: 8 }, (_, i) => Math.sin(hash + i));
   },
   cosineSimilarity: (a: number[], b: number[]) => {
+    if (a.length !== b.length) {
+      throw new Error(`Embedding dimension mismatch: ${a.length} vs ${b.length}`);
+    }
     let dot = 0;
     let normA = 0;
     let normB = 0;
@@ -327,6 +330,29 @@ describe("journal store", () => {
     });
     expect(result.total).toBe(1);
     expect(result.entries[0]!.title).toBe("Match");
+  });
+
+  test("search skips malformed embedding sidecars instead of throwing", async () => {
+    tmpDir = await mkTmpDir();
+    const store = createJournalStore(tmpDir);
+
+    const wrongDim = await store.write({ title: "Wrong dimension", body: "sidecar note" });
+    await new Promise((r) => setTimeout(r, 5));
+    const notArray = await store.write({ title: "Not an array", body: "sidecar note" });
+    await new Promise((r) => setTimeout(r, 5));
+    const nonNumeric = await store.write({ title: "Non-numeric", body: "sidecar note" });
+    const sidecar = (filePath: string) => filePath.replace(/\.md$/, ".embedding");
+    await fs.writeFile(sidecar(wrongDim.filePath), "[1, 0]");
+    await fs.writeFile(sidecar(notArray.filePath), "{}");
+    await fs.writeFile(sidecar(nonNumeric.filePath), JSON.stringify(Array(8).fill("x")));
+
+    const result = await store.search({ text: "sidecar note" });
+    expect(result.total).toBe(3);
+    expect(result.entries.map((e) => e.title).sort()).toEqual([
+      "Non-numeric",
+      "Not an array",
+      "Wrong dimension",
+    ]);
   });
 
   test("search respects limit", async () => {

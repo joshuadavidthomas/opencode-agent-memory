@@ -151,7 +151,16 @@ async function loadEmbedding(entryPath: string): Promise<number[] | undefined> {
   const ePath = embeddingPath(entryPath);
   try {
     const raw = await fs.readFile(ePath, "utf-8");
-    return JSON.parse(raw) as number[];
+    const parsed: unknown = JSON.parse(raw);
+    // A corrupt sidecar is treated as missing so search falls back to text match
+    if (
+      !Array.isArray(parsed) ||
+      parsed.length === 0 ||
+      !parsed.every((n) => typeof n === "number" && Number.isFinite(n))
+    ) {
+      return undefined;
+    }
+    return parsed;
   } catch {
     return undefined;
   }
@@ -380,7 +389,8 @@ export function createJournalStore(configDir?: string): JournalStore {
         if (query.text) {
           if (queryEmbedding) {
             // Semantic search
-            if (entryEmbedding) {
+            // Sidecars from a different embedding model have another dimension
+            if (entryEmbedding && entryEmbedding.length === queryEmbedding.length) {
               score = cosineSimilarity(queryEmbedding, entryEmbedding);
             } else {
               // No embedding stored; fall back to text match
