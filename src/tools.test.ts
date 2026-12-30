@@ -77,3 +77,26 @@ describe("memory tools", () => {
     }));
   });
 });
+
+describe("memory_delete", () => {
+  test("refuses to delete read-only blocks", async () => {
+    const store = await setup();
+    const block = await store.getBlock("project", "project");
+    const content = await fs.readFile(block.filePath, "utf-8");
+    await fs.writeFile(block.filePath, content.replace("read_only: false", "read_only: true"));
+    await expect(store.deleteBlock("project", "project")).rejects.toThrow("read-only");
+    expect((await store.getBlock("project", "project")).readOnly).toBe(true);
+  });
+
+  test("deletes a project block and enforces scope and label restrictions", async () => {
+    const store = await setup();
+    await store.setBlock("project", "temporary", "value");
+    const { MemoryDelete } = await import("./tools");
+    const tool = MemoryDelete(store, { disableGlobal: true });
+    expect((await tool.execute({ label: "temporary" }, context)).content).toContain("Deleted");
+    await expect(store.getBlock("project", "temporary")).rejects.toThrow("not found");
+    await expect(tool.execute({ label: "temporary", scope: "global" }, context))
+      .rejects.toThrow("Global memory scope is disabled");
+    await expect(tool.execute({ label: "../escape" }, context)).rejects.toThrow("Invalid label");
+  });
+});

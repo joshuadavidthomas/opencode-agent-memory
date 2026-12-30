@@ -15,6 +15,7 @@ import {
   JournalRead,
   JournalSearch,
   JournalWrite,
+  MemoryDelete,
   MemoryGet,
   MemoryList,
   MemoryOversized,
@@ -62,6 +63,7 @@ const MemoryPlugin = Plugin.define({
       ? [
           MemoryList(store, { disableGlobal }),
           MemoryGet(store, { disableGlobal }),
+          MemoryDelete(store, { disableGlobal }),
           MemorySet(store, { disableGlobal }),
           MemoryReplace(store, { disableGlobal }),
           MemoryOversized(store, { disableGlobal }),
