@@ -58,6 +58,7 @@ assert.deepEqual(Object.keys(tools).sort(), [
   "journal_read",
   "journal_search",
   "journal_write",
+  "memory_delete",
   "memory_get",
   "memory_list",
   "memory_oversized",

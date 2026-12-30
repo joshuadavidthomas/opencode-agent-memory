@@ -133,6 +133,7 @@ export type MemoryStore = {
   ensureSeed(): Promise<void>;
   listBlocks(scope: MemoryScope | "all"): Promise<MemoryBlock[]>;
   getBlock(scope: MemoryScope, label: string): Promise<MemoryBlock>;
+  deleteBlock(scope: MemoryScope, label: string): Promise<void>;
   setBlock(
     scope: MemoryScope,
     label: string,
@@ -301,6 +302,14 @@ export function createMemoryStore(
       }
 
       return readBlockFile(scope, filePath);
+    },
+
+    async deleteBlock(scope, label) {
+      const block = await this.getBlock(scope, label);
+      if (block.readOnly) {
+        throw new Error(`Memory block is read-only: ${scope}:${block.label}`);
+      }
+      await fs.unlink(block.filePath);
     },
 
     async setBlock(scope, label, value, opts) {

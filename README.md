@@ -68,6 +68,7 @@ The plugin gives the agent 5 tools for managing memory:
 | `memory_list` | List available memory blocks (labels, descriptions, sizes) |
 | `memory_get` | Read a block's current on-disk value and modification time |
 | `memory_set` | Create or update a memory block (full overwrite) |
+| `memory_delete` | Permanently delete a writable block (project scope by default) |
 | `memory_replace` | Apply one or several exact replacements atomically |
 | `memory_oversized` | List blocks close to or over their soft size budget |
 

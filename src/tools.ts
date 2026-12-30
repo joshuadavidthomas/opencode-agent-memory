@@ -108,6 +108,31 @@ export function MemorySet(store: MemoryStore, opts?: MemoryToolOptions): ToolInf
   };
 }
 
+export function MemoryDelete(store: MemoryStore, opts?: MemoryToolOptions): ToolInfo {
+  const scopeValues = opts?.disableGlobal ? ["project"] : ["global", "project"];
+  return {
+    name: "memory_delete",
+    description:
+      "Permanently delete a memory block. Defaults to project scope. " +
+      "Read-only blocks cannot be deleted. Default seed blocks may be recreated on startup.",
+    input: {
+      type: "object",
+      properties: {
+        label: labelSchema,
+        scope: { type: "string", enum: scopeValues },
+      },
+      required: ["label"],
+      additionalProperties: false,
+    },
+    async execute(input) {
+      const args = input as { label: string; scope?: MemoryScope };
+      const scope = args.scope ?? "project";
+      await store.deleteBlock(scope, args.label);
+      return { content: `Deleted memory block ${scope}:${args.label}.` };
+    },
+  };
+}
+
 export function MemoryGet(store: MemoryStore, opts?: MemoryToolOptions): ToolInfo {
   const disableGlobal = opts?.disableGlobal === true;
   const scopeValues = disableGlobal
