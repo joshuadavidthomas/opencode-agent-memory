@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
+import { afterEach, describe, expect, mock, setSystemTime, spyOn, test } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
@@ -175,11 +175,29 @@ describe("journal store", () => {
     expect(entry.provider).toBe("anthropic");
     expect(entry.tags).toEqual(["testing"]);
     expect(entry.body).toBe("Discovered an interesting pattern.");
-    expect(entry.id).toMatch(/^\d{8}-\d{6}-\d{3}$/);
+    expect(entry.id).toMatch(/^\d{8}-\d{6}-\d{3}-[0-9a-f-]{36}$/);
 
     // Verify file exists
     const raw = await fs.readFile(entry.filePath, "utf-8");
     expect(raw).toContain("title: Test insight");
+  });
+
+  test("concurrent writes preserve distinct entries", async () => {
+    tmpDir = await mkTmpDir();
+    const store = createJournalStore(tmpDir);
+    setSystemTime(new Date("2026-12-17T15:30:00.482Z"));
+    try {
+      const entries = await Promise.all([
+        store.write({ title: "First", body: "First entry" }),
+        store.write({ title: "Second", body: "Second entry" }),
+      ]);
+
+      expect(entries[0]!.id).not.toBe(entries[1]!.id);
+      expect((await store.read(entries[0]!.id)).body).toBe("First entry");
+      expect((await store.read(entries[1]!.id)).body).toBe("Second entry");
+    } finally {
+      setSystemTime();
+    }
   });
 
   test("write generates chronological filenames", async () => {
