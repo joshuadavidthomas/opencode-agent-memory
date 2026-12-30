@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -100,6 +101,8 @@ function entryFilename(date: Date): string {
     `${pad(date.getUTCHours())}${pad(date.getUTCMinutes())}${pad(date.getUTCSeconds())}`,
     "-",
     `${pad(date.getUTCMilliseconds(), 3)}`,
+    "-",
+    randomUUID(),
     ".md",
   ].join("");
 }
